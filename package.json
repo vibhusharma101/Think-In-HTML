@@ -17,7 +17,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "node core/build/inline.mjs"
+    "build": "node core/build/inline.mjs",
+    "test": "node test/smoke.test.mjs"
   },
   "keywords": [
     "interactive",

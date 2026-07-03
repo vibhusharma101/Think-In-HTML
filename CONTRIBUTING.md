@@ -67,7 +67,15 @@ These come straight from the design and are non-negotiable:
 
 ## Testing a change
 
-There's no test runner yet — verification is manual but quick:
+Run the smoke test — it validates every `examples/*.analysis.json`, confirms each
+builds into a self-contained HTML with no external references, and checks the
+validator rejects bad input:
+
+```bash
+npm test
+```
+
+Then verify visually — this part is manual but quick:
 
 1. **Build** a sample: `node core/build/inline.mjs <analysis.json> -o /tmp/test.html`.
    The build validates against the schema and prints the exact failing path on error.
@@ -75,7 +83,7 @@ There's no test runner yet — verification is manual but quick:
 3. **Toggle** the audience (Beginner ↔ Technical) and switch skins — your change
    should hold up in every state.
 4. If you added a block or mode, add or update a sample under `examples/` so the
-   new capability is demonstrated.
+   new capability is demonstrated — `npm test` will then cover it.
 
 ## Adding an example to the gallery
 
