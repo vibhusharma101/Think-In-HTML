@@ -130,9 +130,12 @@ Think-In-HTML is **not locked to one tool**. The core engine is portable — thi
 
 ## Examples
 
-See the [`examples/`](examples/) folder for generated explainers you can open right now.
+Open the [`examples/`](examples/) gallery — or jump straight into a generated lesson:
 
-<!-- TODO: Add links to hosted examples once gallery is built -->
+- [**How Think-In-HTML Works**](examples/how-think-in-html-works.html) — the tool explaining itself, via a film-studio analogy (code mode).
+- [**Inside EPRx Exchange**](examples/eprx-exchange.html) — plastic-credit compliance taught through a carbon-offset analogy (code mode).
+
+Each is a single self-contained `.html` file — download it and open it in any browser, no server needed. Start at [`examples/index.html`](examples/index.html) for the browsable gallery.
 
 ## Privacy
 

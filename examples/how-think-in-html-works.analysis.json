@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "title": "How Think-In-HTML Works",
+    "mode": "code",
+    "source": "Think-In-HTML repository",
+    "generatedAt": "2026-06-22T10:00:00Z",
+    "audience": "beginner",
+    "skin": "aurora"
+  },
+  "strategy": {
+    "approach": "Teach the pipeline through a film-studio analogy, then show the real flow, then reveal the core trick.",
+    "analogy": "A film studio adapting a true story into a movie.",
+    "why": "The pipeline has clear stages (rules, source, director, script, assembly, premiere) that map cleanly onto making a film, which makes an abstract build process concrete."
+  },
+  "blocks": [
+    {
+      "type": "hook",
+      "kicker": "Interactive Lesson",
+      "headline": "What if your code could explain itself?",
+      "body": "Think-In-HTML turns a piece of code into a friendly, interactive lesson — one shareable HTML file. Let's see how it pulls that off."
+    },
+    {
+      "type": "analogy",
+      "title": "It works like a film studio",
+      "emoji": "🎬",
+      "realWorld": "Imagine turning a true story into a movie. You don't hand the audience the raw diary — a studio adapts it: there are rules for how scripts are written, a director who reads the story and writes a shooting script, and a crew that assembles the final film everyone can watch.",
+      "mapping": [
+        { "from": "The screenwriting rulebook every film follows", "to": "core/instructions/ — how to analyze any code", "note": "Same rules no matter the story (or tool)." },
+        { "from": "The true story being adapted", "to": "Your source code", "note": "The real material the lesson is about." },
+        { "from": "The director who writes the shooting script", "to": "The AI agent", "note": "Reads the rules + your code, decides how to teach it." },
+        { "from": "The shooting script (every scene planned)", "to": "analysis.json", "note": "Structured plan — not the film itself." },
+        { "from": "The crew that assembles the film", "to": "inline.mjs (the inliner)", "note": "Combines script + sets + camera into one reel." },
+        { "from": "The finished movie anyone can watch", "to": "output.html", "note": "One self-contained file. Just press play." }
+      ]
+    },
+    {
+      "type": "flow",
+      "title": "The whole pipeline at a glance",
+      "rootId": "instructions",
+      "nodes": [
+        { "id": "instructions", "label": "Instructions", "kind": "file" },
+        { "id": "schema", "label": "Schema (rulebook)", "kind": "file" },
+        { "id": "ai", "label": "AI Director", "kind": "step" },
+        { "id": "json", "label": "analysis.json", "kind": "file" },
+        { "id": "inliner", "label": "Inliner", "kind": "function" },
+        { "id": "shell", "label": "HTML Shell", "kind": "file" },
+        { "id": "renderer", "label": "Renderer", "kind": "function" },
+        { "id": "output", "label": "output.html", "kind": "file" }
+      ],
+      "edges": [
+        { "from": "instructions", "to": "ai", "label": "guides" },
+        { "from": "schema", "to": "ai", "label": "shapes" },
+        { "from": "ai", "to": "json", "label": "writes" },
+        { "from": "json", "to": "inliner", "label": "feeds" },
+        { "from": "shell", "to": "inliner", "label": "template" },
+        { "from": "renderer", "to": "inliner", "label": "logic" },
+        { "from": "inliner", "to": "output", "label": "builds" }
+      ]
+    },
+    {
+      "type": "steps",
+      "title": "Lights, camera, action — step by step",
+      "steps": [
+        { "title": "Read the rulebook", "body": "The AI reads the instructions in core/instructions/ — plain-English rules for how to turn code into a lesson. These are the same for every tool, which is why Think-In-HTML isn't locked to one AI." },
+        { "title": "Study the source", "body": "The AI reads your actual code and decides the best way to teach it — maybe an analogy, maybe a diagram, maybe a step-by-step. Like a director choosing how to shoot each scene." },
+        { "title": "Write the shooting script", "body": "The AI writes analysis.json: a structured plan of teaching blocks. Crucially, it describes the lesson — it does NOT build the webpage itself.", "code": "{\n  \"schemaVersion\": 2,\n  \"blocks\": [\n    { \"type\": \"hook\", \"headline\": \"...\" },\n    { \"type\": \"analogy\", \"mapping\": [ ... ] },\n    { \"type\": \"quiz\", \"questions\": [ ... ] }\n  ]\n}", "lang": "json" },
+        { "title": "Assemble the film", "body": "The inliner combines the tested HTML shell, the styles, the renderer code, and your analysis.json into a single output.html file.", "code": "node core/build/inline.mjs analysis.json -o output.html", "lang": "bash" },
+        { "title": "Premiere", "body": "You open output.html in any browser. No server, no install — just press play. Share it anywhere." }
+      ]
+    },
+    {
+      "type": "aha",
+      "title": "The trick that makes it reliable",
+      "insight": "The AI never builds the webpage. It only writes the script (structured JSON). A pre-built, tested 'film crew' (the renderer) turns that script into something beautiful — every single time. That's why the output is always polished, never broken."
+    },
+    {
+      "type": "compare",
+      "title": "Why not just let the AI write the HTML?",
+      "left": {
+        "label": "AI writes raw HTML each time",
+        "body": "Every run looks different. One stray character can break the whole page. Hard to keep beautiful and consistent."
+      },
+      "right": {
+        "label": "AI writes a structured script",
+        "body": "The AI focuses on understanding; the tested renderer handles the looks. Consistent, safe, and you can restyle everything by changing one file."
+      }
+    },
+    {
+      "type": "concept",
+      "title": "The rulebook keeps everyone honest",
+      "emoji": "📐",
+      "body": "The schema is a blueprint that says exactly what the script must contain. If the AI writes something that doesn't fit — a missing field, a wrong type — the build stops and tells you precisely what's wrong, before any broken file is made.",
+      "technical": "core/schema/analysis.schema.json is a JSON Schema (Draft 2020-12). inline.mjs validates required top-level keys (schemaVersion, meta, blocks) and that every block has a known type, exiting with a precise error path on failure.",
+      "code": "{\n  \"required\": [\"schemaVersion\", \"meta\", \"blocks\"],\n  \"blocks\": [ { \"type\": \"hook | analogy | flow | quiz | ...\" } ]\n}",
+      "lang": "json"
+    },
+    {
+      "type": "quiz",
+      "title": "Test your understanding",
+      "questions": [
+        {
+          "q": "In the film-studio analogy, what is analysis.json?",
+          "choices": ["The finished movie", "The shooting script (the plan)", "The cinema screen", "The camera"],
+          "answer": 1,
+          "explain": "analysis.json is the structured plan — the shooting script. The finished movie is output.html, assembled later by the inliner."
+        },
+        {
+          "q": "Why does the AI produce JSON instead of HTML directly?",
+          "choices": ["JSON is smaller", "So the tested renderer can make consistent, reliable output", "Because AI can't write HTML", "To slow things down"],
+          "answer": 1,
+          "explain": "Separating understanding (AI → JSON) from presentation (tested renderer → HTML) means the output is always consistent and never broken by a stray character."
+        },
+        {
+          "q": "What makes Think-In-HTML work across different AI tools?",
+          "choices": ["It only supports one tool", "The core instructions and schema are shared; adapters are thin wrappers", "It needs a special server", "It rewrites the renderer per tool"],
+          "answer": 1,
+          "explain": "The logic lives in core/instructions/ and the schema. Each tool just gets a tiny adapter pointing at them — so the lesson-building works the same everywhere."
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "title": "The big picture",
+      "points": [
+        "The AI acts like a director: it reads your code and decides how best to teach it.",
+        "It writes a structured script (analysis.json) made of teaching blocks — not raw HTML.",
+        "A tested renderer turns that script into one beautiful, self-contained HTML file.",
+        "Because logic lives in shared instructions, it works with any AI coding tool."
+      ]
+    },
+    {
+      "type": "glossary",
+      "terms": [
+        { "term": "analysis.json", "plain": "The AI's structured plan for the lesson — a list of teaching blocks.", "technical": "The schemaVersion-2 artifact validated by inline.mjs before the build." },
+        { "term": "Renderer", "plain": "The pre-built code that turns the plan into the interactive page you see.", "technical": "core/template/app.js — a vanilla-JS block registry that renders each block type and wires interactions." },
+        { "term": "Inliner", "plain": "The little tool that combines all the pieces into one shareable HTML file.", "technical": "core/build/inline.mjs — zero-dependency Node script doing safe string inlining + validation." },
+        { "term": "Schema", "plain": "The rulebook describing what a valid lesson plan looks like.", "technical": "core/schema/analysis.schema.json (JSON Schema Draft 2020-12)." }
+      ]
+    }
+  ]
+}
