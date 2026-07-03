@@ -143,9 +143,15 @@ The generated HTML embeds source code into a shareable file. **Only share artifa
 
 ## Contributing
 
-Want to add support for a new AI tool? See [adapters/README.md](adapters/README.md) — it's a single thin file.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) — setup, ground rules, and how to test a change.
 
-Want to add a new mode (e.g., "database schema explorer")? Write a `mode-*.md` instruction file and extend the schema. See [the schema](core/schema/analysis.schema.json) and existing mode files for the pattern.
+The architecture has three clean extension points, each covered in [docs/extending.md](docs/extending.md):
+
+- **Add a tool adapter** to support a new AI tool — a single thin file (see [adapters/README.md](adapters/README.md)).
+- **Add a mode** (e.g. "database schema explorer") — a `mode-*.md` instruction file plus a schema enum entry.
+- **Add a block type** — a new teaching primitive in the schema, renderer, and instructions.
+
+The [schema reference](docs/schema-reference.md) documents the `analysis.json` contract every contribution targets.
 
 ## Maintainers
 
