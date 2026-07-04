@@ -1,5 +1,7 @@
 # Think-In-HTML
 
+[![CI](https://github.com/vibhusharma101/Think-In-HTML/actions/workflows/ci.yml/badge.svg)](https://github.com/vibhusharma101/Think-In-HTML/actions/workflows/ci.yml)
+
 Turn code, an AI thinking transcript, or any text into an explorable, interactive lesson — in one command.
 
 Think-In-HTML takes a file, a code flow, a reasoning transcript, or a block of prose and generates a **single self-contained `.html` file** that explains it like a teacher would. Open it in any browser, share it with anyone — no server, no install, no dependencies.
