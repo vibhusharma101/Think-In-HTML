@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "title": "Inside EPRx Exchange: From Plastic Debt to Certificate",
+    "mode": "code",
+    "source": "Novus-Hackathon (EPRx Exchange) — src/lib/epr",
+    "generatedAt": "2026-06-22T11:00:00Z",
+    "audience": "beginner",
+    "skin": "blueprint"
+  },
+  "strategy": {
+    "approach": "Teach the buyer journey through the carbon-offset analogy, then walk the real domain math, then surface the security 'aha'.",
+    "analogy": "EPR plastic compliance works like offsetting a flight's carbon emissions.",
+    "why": "Most people grasp carbon offsets; EPR is the same idea for plastic, so the analogy makes an unfamiliar regulation instantly intuitive."
+  },
+  "blocks": [
+    {
+      "type": "hook",
+      "kicker": "Interactive Code Lesson",
+      "headline": "How a brand turns a recycling debt into a compliance certificate",
+      "body": "EPRx Exchange is a marketplace where companies that sell plastic settle their legal recycling obligation by buying credits from recyclers. Let's follow one buyer from 'I owe something' all the way to a certificate — through the actual code."
+    },
+    {
+      "type": "analogy",
+      "title": "It's just like offsetting a flight",
+      "emoji": "✈️",
+      "realWorld": "When you fly, you create carbon emissions. To 'offset' them, you pay someone who removes an equal amount of carbon, and you get a receipt proving it. EPR (Extended Producer Responsibility) is the exact same idea — but for plastic. If your company puts plastic into the market, the law says an equal share must get recycled. Can't recycle it yourself? Buy credits from someone who did.",
+      "mapping": [
+        { "from": "Tonnes of CO₂ your flight emits", "to": "Kilograms of plastic you put into the market", "note": "The thing that creates the obligation." },
+        { "from": "The % you're required to offset", "to": "TARGET_PCT (rigid 30%, flexible 20%, MLP 15%)", "note": "Different plastics, different targets." },
+        { "from": "Buying carbon offsets", "to": "Buying recycling credits on the exchange", "note": "Pay someone who did the cleanup." },
+        { "from": "The offset project that planted the trees", "to": "The recycler (seller) listing credits", "note": "The supply side of the marketplace." },
+        { "from": "The marketplace's small commission", "to": "PLATFORM_FEE_PCT (a flat 5%)", "note": "How the exchange sustains itself." },
+        { "from": "Your offset receipt", "to": "The compliance certificate (EPR-2026-RIG-XXXXXX)", "note": "Proof you met your obligation." }
+      ]
+    },
+    {
+      "type": "flow",
+      "title": "The buyer's journey, end to end",
+      "rootId": "calc",
+      "nodes": [
+        { "id": "calc", "label": "Calculate liability", "kind": "step" },
+        { "id": "deficit", "label": "Find the gap", "kind": "step" },
+        { "id": "exchange", "label": "Browse exchange", "kind": "section" },
+        { "id": "checkout", "label": "Checkout (+5%)", "kind": "function" },
+        { "id": "order", "label": "Order · 48h escrow", "kind": "step" },
+        { "id": "cert", "label": "Certificate", "kind": "file" }
+      ],
+      "edges": [
+        { "from": "calc", "to": "deficit", "label": "how much?" },
+        { "from": "deficit", "to": "exchange", "label": "shop" },
+        { "from": "exchange", "to": "checkout", "label": "buy" },
+        { "from": "checkout", "to": "order", "label": "creates" },
+        { "from": "order", "to": "cert", "label": "issues" }
+      ]
+    },
+    {
+      "type": "architecture",
+      "title": "The files behind the flow",
+      "groups": [
+        {
+          "label": "Pages (UI)",
+          "items": [
+            { "id": "p_calc", "file": "src/app/(dashboard)/dashboard/calculator/page.tsx", "role": "Liability calculator wizard" },
+            { "id": "p_exch", "file": "src/app/(dashboard)/dashboard/exchange/page.tsx", "role": "Live order book" },
+            { "id": "p_chk", "file": "src/app/(dashboard)/dashboard/checkout/[listingId]/page.tsx", "role": "Checkout" },
+            { "id": "p_cert", "file": "src/app/(dashboard)/dashboard/orders/[id]/certificate/page.tsx", "role": "Certificate" }
+          ]
+        },
+        {
+          "label": "Server actions (use server)",
+          "items": [
+            { "id": "a_buyer", "file": "src/lib/actions/buyer.ts", "role": "createBrandProfile · saveLiabilities" }
+          ]
+        },
+        {
+          "label": "Domain logic — src/lib/epr",
+          "items": [
+            { "id": "d_liab", "file": "src/lib/epr/liability.ts", "role": "calculateLiability / deficit" },
+            { "id": "d_price", "file": "src/lib/epr/pricing.ts", "role": "calculatePricing (+5%)" },
+            { "id": "d_ord", "file": "src/lib/epr/orders.ts", "role": "order state + 48h expiry" },
+            { "id": "d_cert", "file": "src/lib/epr/certificate.ts", "role": "certificate IDs" }
+          ]
+        },
+        {
+          "label": "Foundation",
+          "items": [
+            { "id": "f_const", "file": "src/lib/epr/constants.ts", "role": "rates, targets, fees" },
+            { "id": "f_db", "file": "src/lib/supabase.ts", "role": "RLS Supabase clients" }
+          ]
+        }
+      ],
+      "edges": [
+        { "from": "p_calc", "to": "a_buyer", "label": "saveLiabilities" },
+        { "from": "p_chk", "to": "a_buyer", "label": "create order" },
+        { "from": "p_chk", "to": "d_price", "label": "price" },
+        { "from": "p_cert", "to": "d_cert", "label": "render id" },
+        { "from": "a_buyer", "to": "d_liab", "label": "calculate" },
+        { "from": "a_buyer", "to": "d_ord", "label": "expiry" },
+        { "from": "a_buyer", "to": "f_db", "label": "insert (RLS)" },
+        { "from": "d_liab", "to": "f_const" },
+        { "from": "d_price", "to": "f_const" },
+        { "from": "d_ord", "to": "f_const" },
+        { "from": "d_cert", "to": "f_const" }
+      ]
+    },
+    {
+      "type": "steps",
+      "title": "Follow the math, step by step",
+      "steps": [
+        {
+          "title": "How much do you owe?",
+          "body": "First, figure out the obligation. Take the kilograms of plastic the brand put into the market and multiply by the target percentage for that plastic type. Put 100,000 kg of rigid plastic into the market? Your target is 30%, so you owe 30,000 kg of recycling.",
+          "code": "export function calculateLiability(category, marketKg) {\n  return Math.round(marketKg * TARGET_PCT[category])\n}\n// rigid 100,000kg → 0.30 → 30,000 kg owed",
+          "lang": "typescript"
+        },
+        {
+          "title": "How much is still missing?",
+          "body": "You may already have secured some recycling. The 'deficit' is what's left to cover. The Math.max(0, …) guard means if you've already over-covered, your gap is simply zero — never a negative number.",
+          "code": "export function calculateDeficit(liabilityKg, securedKg) {\n  return Math.max(0, liabilityKg - securedKg)\n}",
+          "lang": "typescript"
+        },
+        {
+          "title": "What will it cost to buy the credits?",
+          "body": "Pick a listing on the exchange (a quantity at a price per kg). The cost of the credits is quantity × price. The platform adds a flat 5% fee on top — just like a marketplace commission. The total is what the buyer actually pays.",
+          "code": "export function calculatePricing(qtyKg, pricePerKg) {\n  const creditsCost = Math.round(qtyKg * pricePerKg)\n  const platformFee = Math.round(creditsCost * PLATFORM_FEE_PCT) // 5%\n  return { creditsCost, platformFee, total: creditsCost + platformFee }\n}",
+          "lang": "typescript"
+        },
+        {
+          "title": "The order starts a 48-hour clock",
+          "body": "Buying creates an order that the seller must honor. It begins as 'pending' and has 48 hours before it expires — a built-in escrow window. The state machine only allows legal moves: a pending order can become transferred, declined, or expired, but a finished order can't change again.",
+          "code": "export function getOrderExpiry(createdAt) {\n  return new Date(createdAt.getTime() + ORDER_EXPIRY_HOURS * 60*60*1000) // 48h\n}\nexport function canTransition(from, to) {\n  return ORDER_TRANSITIONS[from].includes(to) // pending → transferred | declined | expired\n}",
+          "lang": "typescript"
+        },
+        {
+          "title": "You get a certificate",
+          "body": "Finally, the buyer receives a compliance certificate with a readable ID like EPR-2026-RIG-AB12CD. Notice it's built from the order's own ID (the 'seed'), not from randomness — so the same order always shows the same certificate ID, even after a page reload.",
+          "code": "export function provisionalCertificateId(category, issuedAt, seed) {\n  const year = issuedAt.getFullYear()\n  const prefix = CATEGORY_PREFIX[category]           // RIG / FLX / MLP\n  const suffix = seed.replace(/[^a-zA-Z0-9]/g, '')\n                     .toUpperCase().slice(0, 6).padEnd(6, '0')\n  return `EPR-${year}-${prefix}-${suffix}`\n}",
+          "lang": "typescript"
+        }
+      ]
+    },
+    {
+      "type": "aha",
+      "title": "The security habit worth copying",
+      "insight": "On the server, the code NEVER trusts the browser. It takes the user's identity from the signed-in session — not from anything the client sent — and it re-checks the form data with the same rules a second time. The client is treated as a helpful suggestion, never as the source of truth."
+    },
+    {
+      "type": "code",
+      "title": "What that looks like in the checkout action",
+      "explain": "This runs on the server ('use server'). The userId comes from auth() — the trusted session — and the input is validated again with safeParse before anything touches the database.",
+      "code": "const { userId } = await auth()              // identity from the session, not the client\nif (!userId) return { ok: false, error: 'You must be signed in.' }\n\nconst parsed = buyerProfileSchema.safeParse(input)  // re-validate on the server\nif (!parsed.success) return { ok: false, error: 'Invalid form data.' }",
+      "lang": "typescript"
+    },
+    {
+      "type": "compare",
+      "title": "Why two different certificate IDs?",
+      "left": {
+        "label": "generateCertificateId — random suffix",
+        "body": "Used for a final, issued certificate. Each call produces a brand-new random code, so it must be stored once and reused — calling it twice gives two different IDs."
+      },
+      "right": {
+        "label": "provisionalCertificateId — derived from the order",
+        "body": "Used for a provisional (not-yet-issued) certificate. It's built from the order's UUID, so it's deterministic: the same order always renders the same ID across reloads, with nothing to store."
+      }
+    },
+    {
+      "type": "concept",
+      "title": "The rate card behind it all",
+      "emoji": "📊",
+      "body": "All the numbers live in one constants file — the single source of truth. Targets decide how much you owe, cost ranges hint at fair prices, and the platform fee and escrow window are fixed business rules. Change a rate here and the whole app follows.",
+      "code": "export const TARGET_PCT = { rigid: 0.30, flexible: 0.20, mlp: 0.15 }\nexport const COST_RANGE = {\n  rigid: {min:12,max:14}, flexible: {min:14,max:17}, mlp: {min:16,max:20}\n}\nexport const PLATFORM_FEE_PCT = 0.05\nexport const ORDER_EXPIRY_HOURS = 48",
+      "lang": "typescript"
+    },
+    {
+      "type": "quiz",
+      "title": "Test your understanding",
+      "questions": [
+        {
+          "q": "A brand puts 100,000 kg of rigid plastic into the market. How much recycling do they owe?",
+          "choices": ["100,000 kg", "30,000 kg", "5,000 kg", "300,000 kg"],
+          "answer": 1,
+          "explain": "calculateLiability multiplies marketKg by TARGET_PCT. Rigid's target is 0.30, so 100,000 × 0.30 = 30,000 kg."
+        },
+        {
+          "q": "On a 200,000 credits purchase, what does the platform add?",
+          "choices": ["Nothing", "A flat 5% fee (10,000)", "A 48% fee", "It depends on the plastic type"],
+          "answer": 1,
+          "explain": "calculatePricing adds platformFee = creditsCost × PLATFORM_FEE_PCT (0.05). 200,000 × 0.05 = 10,000, on top of the credits cost."
+        },
+        {
+          "q": "Why does provisionalCertificateId derive its code from the order's ID instead of using randomness?",
+          "choices": ["To save memory", "So the same order always shows the same certificate ID across reloads", "Because random isn't allowed in TypeScript", "To make it longer"],
+          "answer": 1,
+          "explain": "Deterministic IDs mean the provisional certificate looks identical every time it's rendered — no database storage needed and no surprises on refresh."
+        },
+        {
+          "q": "Where does the server get the user's identity during checkout?",
+          "choices": ["From a hidden form field", "From the URL", "From the authenticated session via auth()", "From localStorage"],
+          "answer": 2,
+          "explain": "The server derives userId from auth() — the trusted session — and never from client-supplied data. That's the core 'don't trust the client' security pattern."
+        }
+      ]
+    },
+    {
+      "type": "recap",
+      "title": "What you just learned",
+      "points": [
+        "EPR is like carbon offsets for plastic: put plastic in the market → owe recycling → buy credits to cover it.",
+        "The math is small and pure: liability = marketKg × target%, deficit = what's left, total = credits + 5% fee.",
+        "An order is an escrow with a 48h clock and a strict state machine (pending → transferred / declined / expired).",
+        "Certificates can be random (final, stored once) or deterministic (provisional, derived from the order).",
+        "The server never trusts the client — identity comes from the session and input is re-validated."
+      ]
+    },
+    {
+      "type": "glossary",
+      "terms": [
+        { "term": "EPR", "plain": "Extended Producer Responsibility — a law making companies responsible for recycling an equal share of the plastic they put into the market.", "technical": "Modelled here via TARGET_PCT per plastic category; liability is computed and stored per brand." },
+        { "term": "Liability", "plain": "How much recycling a brand owes, in kilograms.", "technical": "calculateLiability(category, marketKg) = round(marketKg × TARGET_PCT[category])." },
+        { "term": "Deficit", "plain": "The recycling still left to cover after what you've already secured.", "technical": "max(0, liabilityKg − securedKg) — never negative." },
+        { "term": "Credit", "plain": "A unit of recycling you buy from a recycler to cover your obligation.", "technical": "Sold as listings (qtyKg at pricePerKg) on the exchange; priced by calculatePricing." },
+        { "term": "Platform fee", "plain": "The exchange's flat 5% commission added at checkout.", "technical": "PLATFORM_FEE_PCT = 0.05, applied to creditsCost." },
+        { "term": "Escrow window", "plain": "The 48-hour period during which a seller must honor an order.", "technical": "ORDER_EXPIRY_HOURS = 48; getOrderExpiry / isOrderExpired enforce it." }
+      ]
+    }
+  ]
+}

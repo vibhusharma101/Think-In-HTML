@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Think-In-HTML — Example Gallery</title>
+<style>
+  :root {
+    --font-body: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+    --font-mono: 'Cascadia Code', 'SF Mono', 'JetBrains Mono', 'Consolas', monospace;
+    --bg: #0a0a14;
+    --surface: rgba(30, 30, 52, 0.55);
+    --surface-hover: rgba(45, 45, 78, 0.65);
+    --text: #f4f4fb; --text-soft: #c3c3d8; --text-muted: #8585a3;
+    --border: rgba(255, 255, 255, 0.09); --border-strong: rgba(255, 255, 255, 0.16);
+    --title-grad: linear-gradient(135deg, #f4f4fb 30%, #a78bfa 70%, #ec4899 100%);
+    --grad-hot: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    --shadow-card: 0 10px 40px rgba(0, 0, 0, 0.4);
+    --shadow-float: 0 20px 60px rgba(0, 0, 0, 0.5);
+    --radius: 16px; --radius-lg: 24px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); line-height: 1.65; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+
+  .bg-layer { position: fixed; inset: 0; z-index: -2; background: var(--bg); overflow: hidden; }
+  .bg-blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; animation: drift 22s ease-in-out infinite; }
+  .bg-blob.b1 { width: 520px; height: 520px; background: #7c3aed; top: -120px; left: -100px; }
+  .bg-blob.b2 { width: 460px; height: 460px; background: #2563eb; top: 30%; right: -140px; animation-delay: -7s; }
+  .bg-blob.b3 { width: 420px; height: 420px; background: #ec4899; bottom: -120px; left: 25%; animation-delay: -14s; }
+  @keyframes drift { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(40px,-50px) scale(1.1); } 66% { transform: translate(-30px,40px) scale(0.95); } }
+  .bg-grid { position: fixed; inset: 0; z-index: -1; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%); opacity: 0.5; }
+  @media (prefers-reduced-motion: reduce) { .bg-blob { animation: none; } }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+  header.hero { text-align: center; padding: 88px 0 40px; }
+  .hero-mascot { font-size: 4rem; filter: drop-shadow(0 8px 24px rgba(124,58,237,0.5)); animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  @media (prefers-reduced-motion: reduce) { .hero-mascot { animation: none; } }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin: 18px 0 14px; background: var(--title-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--text-soft); font-size: 1.1rem; max-width: 620px; margin: 0 auto; }
+  .eyebrow { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; background: var(--grad-hot); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 26px; padding: 24px 0 40px; }
+
+  .card { display: flex; flex-direction: column; background: var(--surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; text-decoration: none; color: inherit; transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.3s var(--ease); }
+  .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-float); border-color: var(--border-strong); }
+  .card:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+  .thumb { height: 128px; display: flex; align-items: center; justify-content: center; font-size: 3.2rem; position: relative; }
+  .thumb.aurora { background: linear-gradient(135deg, #7c3aed 0%, #2563eb 60%, #06b6d4 100%); }
+  .thumb.blueprint { background: linear-gradient(135deg, #0ea5e9 0%, #1e3a8a 100%); }
+  .thumb::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px); background-size: 22px 22px; }
+  .card-body { padding: 22px 24px 26px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card h2 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+  .card .src { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-muted); word-break: break-word; }
+  .card p { color: var(--text-soft); font-size: 0.94rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
+  .tag { font-size: 0.72rem; font-weight: 700; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border-strong); background: rgba(255,255,255,0.04); color: var(--text-soft); }
+  .open { display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; font-weight: 700; font-size: 0.9rem; color: #c4b5fd; }
+  .card:hover .open { color: #ddd6fe; }
+
+  footer { text-align: center; padding: 40px 0 72px; color: var(--text-muted); font-size: 0.88rem; }
+  footer a { color: var(--text-soft); text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+  <div class="bg-layer">
+    <div class="bg-blob b1"></div>
+    <div class="bg-blob b2"></div>
+    <div class="bg-blob b3"></div>
+  </div>
+  <div class="bg-grid"></div>
+
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-mascot">🦉</div>
+      <span class="eyebrow">Example Gallery</span>
+      <h1>Think-In-HTML in action</h1>
+      <p>Each of these is a single self-contained <code>.html</code> file generated by Think-In-HTML — no server, no dependencies. Click one to open the interactive lesson.</p>
+    </header>
+
+    <main class="grid">
+      <a class="card" href="how-think-in-html-works.html">
+        <div class="thumb aurora">⚙️</div>
+        <div class="card-body">
+          <h2>How Think-In-HTML Works</h2>
+          <div class="src">Think-In-HTML repository</div>
+          <p>The pipeline explained through a film-studio analogy — from rules to source to the rendered premiere. A dogfooded lesson about the tool itself.</p>
+          <div class="tags">
+            <span class="tag">Code mode</span>
+            <span class="tag">10 blocks</span>
+            <span class="tag">Aurora skin</span>
+          </div>
+          <span class="open">Open lesson →</span>
+        </div>
+      </a>
+
+      <a class="card" href="eprx-exchange.html">
+        <div class="thumb blueprint">♻️</div>
+        <div class="card-body">
+          <h2>Inside EPRx Exchange</h2>
+          <div class="src">Novus-Hackathon — src/lib/epr</div>
+          <p>From plastic debt to certificate: the buyer journey taught through a carbon-offset analogy, then the real domain math, then the security "aha".</p>
+          <div class="tags">
+            <span class="tag">Code mode</span>
+            <span class="tag">12 blocks</span>
+            <span class="tag">Blueprint skin</span>
+          </div>
+          <span class="open">Open lesson →</span>
+        </div>
+      </a>
+    </main>
+
+    <footer>
+      Generated with <a href="https://github.com/vibhusharma101/Think-In-HTML">Think-In-HTML</a> ·
+      Only publish artifacts for code you own or are allowed to share.
+    </footer>
+  </div>
+</body>
+</html>

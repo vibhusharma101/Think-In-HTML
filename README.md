@@ -1,8 +1,8 @@
 # Think-In-HTML
 
-Turn a piece of code into an explorable, interactive lesson — in one command.
+Turn code, an AI thinking transcript, or any text into an explorable, interactive lesson — in one command.
 
-Think-In-HTML takes a file, module, or code flow and generates a **single self-contained `.html` file** that explains it like a teacher would. Open it in any browser, share it with anyone — no server, no install, no dependencies.
+Think-In-HTML takes a file, a code flow, a reasoning transcript, or a block of prose and generates a **single self-contained `.html` file** that explains it like a teacher would. Open it in any browser, share it with anyone — no server, no install, no dependencies.
 
 <!-- TODO: Add GIF/screenshot of a generated explainer here -->
 
@@ -32,40 +32,39 @@ The output is **one `.html` file**. No server. No build step. Drag it into a bro
 
 ## Install
 
-### One-liner (recommended)
+### With npm / npx (recommended)
 
-Run this from your project root:
+No install needed — run it on demand with `npx` (requires [Node.js](https://nodejs.org) ≥ 18):
+
+```bash
+# Wire the AI adapter into your current project (auto-detects Claude Code, Cursor, Codex)
+npx think-in-html init
+```
+
+Or install it globally to use the `think-in-html` command anywhere:
+
+```bash
+npm install -g think-in-html
+```
+
+That's the whole setup. The package contains the engine; your AI tool calls it via
+`npx think-in-html` under the hood — nothing is copied into your repo.
+
+### CLI commands
+
+```bash
+think-in-html init                                   # wire the adapter into this project
+think-in-html instructions code                      # print the analysis guide (code|thinking|text)
+think-in-html build analysis.json -o output.html     # build a lesson from an analysis file
+think-in-html --help
+```
+
+### Without npm (curl one-liner)
+
+No Node? This copies the engine + adapter into your project:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vibhusharma101/Think-In-HTML/main/install.sh | bash
-```
-
-This automatically:
-1. Copies the core engine into `think-in-html/` in your project
-2. Detects which AI tools you use (Claude Code, Cursor, Codex)
-3. Installs the right adapter for each
-
-### Manual install
-
-```bash
-# Clone the repo
-git clone https://github.com/vibhusharma101/Think-In-HTML.git
-
-# Copy the core engine into your project
-cp -r Think-In-HTML/core your-project/think-in-html/core
-
-# Then copy the adapter for your tool:
-
-# Claude Code:
-mkdir -p your-project/.claude/commands
-cp Think-In-HTML/.claude/commands/think-in-html.md your-project/.claude/commands/
-
-# Cursor:
-mkdir -p your-project/.cursor/rules
-cp Think-In-HTML/.cursor/rules/think-in-html.mdc your-project/.cursor/rules/
-
-# Codex:
-cat Think-In-HTML/adapters/codex/AGENTS.md >> your-project/AGENTS.md
 ```
 
 ## Usage
@@ -123,17 +122,22 @@ Think-In-HTML is **not locked to one tool**. The core engine is portable — thi
 
 ## Modes
 
+All three modes share the same schema and renderer — the mode only changes how the AI reads the input. Code is the flagship and the most battle-tested (it has committed gallery examples).
+
 | Mode | Input | Status |
 |------|-------|--------|
-| **Code** (flagship) | A file, module, or flow | v1 |
-| **Thinking** | AI reasoning transcript | Planned |
-| **Text** | Any text or markdown | Planned |
+| **Code** (flagship) | A file, module, or flow | Supported |
+| **Thinking** | AI reasoning transcript | Supported |
+| **Text** | Any text or markdown | Supported |
 
 ## Examples
 
-See the [`examples/`](examples/) folder for generated explainers you can open right now.
+Open the [`examples/`](examples/) gallery — or jump straight into a generated lesson:
 
-<!-- TODO: Add links to hosted examples once gallery is built -->
+- [**How Think-In-HTML Works**](examples/how-think-in-html-works.html) — the tool explaining itself, via a film-studio analogy (code mode).
+- [**Inside EPRx Exchange**](examples/eprx-exchange.html) — plastic-credit compliance taught through a carbon-offset analogy (code mode).
+
+Each is a single self-contained `.html` file — download it and open it in any browser, no server needed. Start at [`examples/index.html`](examples/index.html) for the browsable gallery.
 
 ## Privacy
 
@@ -141,9 +145,19 @@ The generated HTML embeds source code into a shareable file. **Only share artifa
 
 ## Contributing
 
-Want to add support for a new AI tool? See [adapters/README.md](adapters/README.md) — it's a single thin file.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) — setup, ground rules, and how to test a change.
 
-Want to add a new mode (e.g., "database schema explorer")? Write a `mode-*.md` instruction file and extend the schema. See [the schema](core/schema/analysis.schema.json) and existing mode files for the pattern.
+The architecture has three clean extension points, each covered in [docs/extending.md](docs/extending.md):
+
+- **Add a tool adapter** to support a new AI tool — a single thin file (see [adapters/README.md](adapters/README.md)).
+- **Add a mode** (e.g. "database schema explorer") — a `mode-*.md` instruction file plus a schema enum entry.
+- **Add a block type** — a new teaching primitive in the schema, renderer, and instructions.
+
+The [schema reference](docs/schema-reference.md) documents the `analysis.json` contract every contribution targets.
+
+## Maintainers
+
+Publishing a new version to npm? See [PUBLISHING.md](PUBLISHING.md).
 
 ## License
 
