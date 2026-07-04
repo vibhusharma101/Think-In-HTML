@@ -1,8 +1,8 @@
 # Think-In-HTML
 
-Turn a piece of code into an explorable, interactive lesson — in one command.
+Turn code, an AI thinking transcript, or any text into an explorable, interactive lesson — in one command.
 
-Think-In-HTML takes a file, module, or code flow and generates a **single self-contained `.html` file** that explains it like a teacher would. Open it in any browser, share it with anyone — no server, no install, no dependencies.
+Think-In-HTML takes a file, a code flow, a reasoning transcript, or a block of prose and generates a **single self-contained `.html` file** that explains it like a teacher would. Open it in any browser, share it with anyone — no server, no install, no dependencies.
 
 <!-- TODO: Add GIF/screenshot of a generated explainer here -->
 
@@ -122,11 +122,13 @@ Think-In-HTML is **not locked to one tool**. The core engine is portable — thi
 
 ## Modes
 
+All three modes share the same schema and renderer — the mode only changes how the AI reads the input. Code is the flagship and the most battle-tested (it has committed gallery examples).
+
 | Mode | Input | Status |
 |------|-------|--------|
-| **Code** (flagship) | A file, module, or flow | v1 |
-| **Thinking** | AI reasoning transcript | Planned |
-| **Text** | Any text or markdown | Planned |
+| **Code** (flagship) | A file, module, or flow | Supported |
+| **Thinking** | AI reasoning transcript | Supported |
+| **Text** | Any text or markdown | Supported |
 
 ## Examples
 
