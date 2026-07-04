@@ -122,11 +122,13 @@ Think-In-HTML is **not locked to one tool**. The core engine is portable — thi
 
 ## Modes
 
+All three modes share the same schema and renderer — the mode only changes how the AI reads the input. Code is the flagship and the most battle-tested (it has committed gallery examples).
+
 | Mode | Input | Status |
 |------|-------|--------|
-| **Code** (flagship) | A file, module, or flow | v1 |
-| **Thinking** | AI reasoning transcript | Planned |
-| **Text** | Any text or markdown | Planned |
+| **Code** (flagship) | A file, module, or flow | Supported |
+| **Thinking** | AI reasoning transcript | Supported |
+| **Text** | Any text or markdown | Supported |
 
 ## Examples
 
