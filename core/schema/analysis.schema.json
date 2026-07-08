@@ -27,6 +27,21 @@
         "why": { "type": "string" }
       }
     },
+    "design": {
+      "type": "object",
+      "description": "An OPTIONAL bespoke visual theme the AI authors for THIS subject — it becomes the default 'Custom' skin (the 4 preset skins stay available in the picker). The renderer applies it safely: `vars` set CSS custom properties, `css` is injected onto a <style> via textContent (never innerHTML). No external URLs/fonts/images — the page is self-contained and the CSP blocks remote fetches. Design should not be limited to the presets: compose the look the subject deserves.",
+      "properties": {
+        "name": { "type": "string", "description": "Label for the custom theme shown in the skin picker, e.g. 'Neon Circuit'." },
+        "mood": { "type": "string", "description": "Short rationale for the visual direction. Documentation only — not rendered." },
+        "vars": {
+          "type": "object",
+          "description": "CSS custom properties to set for the custom theme (e.g. --bg, --grad-hot, --font-display, --radius, --mascot). Keys must be --kebab-case names; values are plain CSS values (no ';', '{', '}', or external url()).",
+          "patternProperties": { "^--[a-zA-Z0-9-]+$": { "type": "string" } },
+          "additionalProperties": false
+        },
+        "css": { "type": "string", "description": "Freeform stylesheet applied on top of the base styles. Target component/wrapper hooks like `.tih-block.tih-<blockType>`, `.hook`, `.b-title`, `.glass`, `.code-window`, `.aha`. CSS only (no JS); external url()/@import are stripped and blocked by the CSP." }
+      }
+    },
     "blocks": {
       "type": "array",
       "minItems": 1,
@@ -40,6 +55,7 @@
           },
           "title": { "type": "string" },
           "emoji": { "type": "string" },
+          "className": { "type": "string", "description": "[any] optional extra class(es) for the block's wrapper, so `design.css` can target this specific block. Sanitized to [A-Za-z0-9 _-] at render time." },
 
           "headline": { "type": "string", "description": "[hook] big opening line" },
           "body": { "type": "string", "description": "[hook|concept] teacher-voice text" },
