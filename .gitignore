@@ -15,3 +15,6 @@ output/
 /*.analysis.json
 
 .vii/
+
+# Local-only planning docs (not pushed)
+/LANDING-PLAN.md
