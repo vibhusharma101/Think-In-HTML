@@ -14,6 +14,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { buildHtml, validateAnalysis, KNOWN_BLOCKS } from '../core/build/inline.mjs';
+import { checkSelfContained } from '../core/build/check-html.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -77,6 +78,73 @@ for (const file of analysisFiles) {
     assert(!/<link\s+[^>]*rel=["']?stylesheet/i.test(html), 'external stylesheet <link> found');
   });
 }
+
+// ── 2b: at least one example exercises a bespoke `design` theme, and it stays self-contained ──
+check('a bespoke design theme builds self-contained', () => {
+  const withDesign = analysisFiles
+    .map(f => JSON.parse(readFileSync(join(EXAMPLES, f), 'utf-8')))
+    .find(a => a.design && typeof a.design === 'object');
+  assert(withDesign, 'no example carries a `design` theme to exercise the feature');
+  assert(withDesign.design.vars && typeof withDesign.design.vars === 'object', 'design.vars should be an object');
+
+  const html = buildHtml(withDesign);
+  for (const token of ['{{STYLES}}', '{{APP_JS}}', '{{ANALYSIS_JSON}}']) {
+    assert(!html.includes(token), `unsubstituted placeholder ${token} left in output`);
+  }
+  const external = (html.match(/(?:src|href)\s*=\s*["']https?:\/\/[^"']+/gi) || [])
+    .filter(ref => !/github\.com/i.test(ref));
+  assert(external.length === 0, `design theme introduced external reference(s): ${external.join(', ')}`);
+});
+
+// ── 2c: malformed `design` shapes are rejected ──
+check('rejects non-object design', () => {
+  let threw = false;
+  try { validateAnalysis({ schemaVersion: 2, meta: {}, blocks: [{ type: 'hook' }], design: 'nope' }); }
+  catch { threw = true; }
+  assert(threw, 'accepted a string design');
+});
+check('rejects non-string design.css', () => {
+  let threw = false;
+  try { validateAnalysis({ schemaVersion: 2, meta: {}, blocks: [{ type: 'hook' }], design: { css: 42 } }); }
+  catch { threw = true; }
+  assert(threw, 'accepted a numeric design.css');
+});
+
+// ── 2d: freeform mode — every committed examples/*.freeform.html is self-contained ──
+const freeformFiles = readdirSync(EXAMPLES).filter(f => f.endsWith('.freeform.html'));
+if (freeformFiles.length > 0) {
+  console.log(`Freeform examples (${freeformFiles.length}):`);
+  for (const file of freeformFiles) {
+    check(`${file} — self-contained`, () => {
+      const html = readFileSync(join(EXAMPLES, file), 'utf-8');
+      const { ok, errors } = checkSelfContained(html);
+      assert(ok, `not self-contained: ${errors.join('; ')}`);
+    });
+  }
+}
+
+// ── 2e: the self-contained checker actually rejects external references ──
+console.log('Freeform validator guards:');
+check('accepts a minimal self-contained doc', () => {
+  const html = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head><body><style>.a{color:red}</style><script>1;</script></body></html>';
+  assert(checkSelfContained(html).ok, 'rejected a valid self-contained doc');
+});
+check('rejects external <script src>', () => {
+  const html = '<!doctype html><html><body><script src="https://cdn.example.com/x.js"></script></body></html>';
+  assert(!checkSelfContained(html).ok, 'accepted an external script');
+});
+check('rejects external stylesheet <link>', () => {
+  const html = '<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.com/x.css"></head></html>';
+  assert(!checkSelfContained(html).ok, 'accepted an external stylesheet');
+});
+check('rejects remote CSS url()', () => {
+  const html = '<!doctype html><html><head><style>.a{background:url(https://evil.test/x.png)}</style></head></html>';
+  assert(!checkSelfContained(html).ok, 'accepted a remote CSS url()');
+});
+check('allows an <a href> hyperlink (navigation, not a resource load)', () => {
+  const html = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head><body><a href="https://github.com/x">link</a></body></html>';
+  assert(checkSelfContained(html).ok, 'wrongly rejected an <a href> hyperlink');
+});
 
 // ── 3: negative test — the validator must reject bad input ──
 console.log('Validator guards:');

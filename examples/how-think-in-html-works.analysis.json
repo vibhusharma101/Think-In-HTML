@@ -13,6 +13,30 @@
     "analogy": "A film studio adapting a true story into a movie.",
     "why": "The pipeline has clear stages (rules, source, director, script, assembly, premiere) that map cleanly onto making a film, which makes an abstract build process concrete."
   },
+  "design": {
+    "name": "Silver Screen",
+    "mood": "A cinematic, warm-projector look for the film-studio analogy: deep charcoal like a darkened theatre, a marquee-gold accent, and a clapperboard mascot.",
+    "vars": {
+      "--bg": "#0c0a08",
+      "--bg-2": "#141009",
+      "--surface": "rgba(40, 32, 20, 0.5)",
+      "--surface-solid": "#1a1510",
+      "--surface-hover": "rgba(60, 48, 28, 0.6)",
+      "--text": "#f7efe0",
+      "--text-soft": "#d8c9ad",
+      "--text-muted": "#9a8a6c",
+      "--border": "rgba(226, 183, 92, 0.14)",
+      "--border-strong": "rgba(226, 183, 92, 0.34)",
+      "--title-grad": "linear-gradient(135deg, #f7efe0 28%, #e2b75c 80%)",
+      "--grad-primary": "linear-gradient(135deg, #e2b75c, #b8862c)",
+      "--grad-hot": "linear-gradient(135deg, #ffcf6b, #e2914b)",
+      "--font-display": "'Georgia', 'Times New Roman', serif",
+      "--radius": "10px",
+      "--radius-lg": "16px",
+      "--mascot": "'🎬'"
+    },
+    "css": ".tih-block.tih-hook .hook h1 { font-style: italic; } .tih-block.tih-aha .aha-text { letter-spacing: 0.01em; } .premiere .b-title::after { content: ' 🍿'; }"
+  },
   "blocks": [
     {
       "type": "hook",
@@ -122,6 +146,7 @@
     {
       "type": "recap",
       "title": "The big picture",
+      "className": "premiere",
       "points": [
         "The AI acts like a director: it reads your code and decides how best to teach it.",
         "It writes a structured script (analysis.json) made of teaching blocks — not raw HTML.",

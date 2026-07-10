@@ -10,7 +10,7 @@ You need an [npmjs.com](https://www.npmjs.com/signup) account.
 npm login
 
 # 2. Confirm what will be published — should list only:
-#    bin/ core/ adapters/ README.md LICENSE package.json
+#    bin/ core/ adapters/ examples/ README.md LICENSE package.json
 npm pack --dry-run
 
 # 3. Publish (the name `think-in-html` is unscoped and public)

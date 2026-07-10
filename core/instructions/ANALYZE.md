@@ -45,6 +45,48 @@ Available blocks (mix freely):
 A good lesson usually **starts with a `hook`** and **ends with a `quiz` and/or `recap`** —
 but everything between is your call. Don't use a block just because it exists.
 
+## Step 3 — Design the look (author a bespoke theme)
+
+**The design is not limited to a handful of presets. Compose the look THIS subject
+deserves.** A lesson about a database engine, a children's fairy tale, and a rocket
+telemetry pipeline should not look the same. Invent a palette, a font pairing, a
+shape language (sharp vs. pillowy), and a mascot that *fit the subject*, then express
+them in an optional top-level `design` object:
+
+```json
+"design": {
+  "name": "Neon Circuit",
+  "mood": "why you chose this direction (documentation only, not rendered)",
+  "vars": { "--bg": "#05070d", "--grad-hot": "linear-gradient(135deg,#00e5ff,#7c4dff)", "--font-display": "'Courier New', monospace", "--radius": "4px", "--mascot": "'🛰️'" },
+  "css": ".tih-block.tih-hook { letter-spacing: 0.04em; } .b-title { text-transform: uppercase; }"
+}
+```
+
+- **`vars`** — the fastest lever. Set any of these CSS custom properties and every
+  polished component re-themes itself instantly:
+  `--bg`, `--bg-2`, `--surface`, `--surface-solid`, `--surface-hover`,
+  `--text`, `--text-soft`, `--text-muted`, `--border`, `--border-strong`,
+  `--title-grad`, `--grad-primary`, `--grad-hot`, `--grad-cool`, `--grad-success`,
+  `--font-body`, `--font-display`, `--font-mono`, `--radius`, `--radius-lg`,
+  and `--mascot` (an emoji in CSS quotes, e.g. `"'🛰️'"`).
+- **`css`** — go further when the subject deserves it. A freeform stylesheet applied
+  on top of the base styles. Target the per-block wrappers `.tih-block.tih-<blockType>`
+  (e.g. `.tih-block.tih-code`, `.tih-block.tih-aha`) or any component class:
+  `.hook`, `.b-title`, `.glass`, `.concept-card`, `.code-window`, `.aha`,
+  `.quiz-card`, `.recap-card`, `.glossary-grid`, `.step`. You can also give any block
+  a `"className"` and target it directly.
+
+The custom theme becomes the page's default; the reader can still switch to the four
+built-in presets (Aurora / Storybook / Blueprint / Terminal) in the 🎨 picker.
+
+**Design constraints (non-negotiable — the page must stay a single self-contained file):**
+- **No external resources.** No web-font `@import`, no `url(https://…)`, no remote
+  images. Use system font stacks and `data:` URIs only. (The page's CSP blocks remote
+  fetches and the renderer strips them anyway — external references simply won't load.)
+- **CSS only, no JavaScript.** Behavior is owned by the tested shell.
+- **Keep it readable.** Maintain strong text/background contrast (aim for WCAG AA);
+  a beautiful theme nobody can read is a failed lesson.
+
 ## Rules
 
 1. Output valid JSON only — no markdown fences, no prose outside the JSON.

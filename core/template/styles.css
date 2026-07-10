@@ -76,7 +76,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
 
 /* ── Mascot (skin-swappable) ───────────────────────── */
 .hero-mascot { font-size: 4.5rem; filter: drop-shadow(0 8px 24px rgba(124,58,237,0.5)); animation: float 4s ease-in-out infinite; }
-.hero-mascot::before { content: "🦉"; }
+.hero-mascot::before { content: var(--mascot, "🦉"); }
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 
 /* ── HOOK ──────────────────────────────────────────── */
@@ -130,7 +130,7 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
 .step-body { color: var(--text-soft); }
 .narration { position: relative; background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 4px 18px 18px 18px; padding: 18px 22px; font-size: 1.05rem; color: var(--text); margin-bottom: 16px; }
 .narration .who { display: inline-flex; align-items: center; gap: 7px; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 8px; }
-.narration .who .av::before { content: "🦉"; margin-right: 2px; }
+.narration .who .av::before { content: var(--mascot, "🦉"); margin-right: 2px; }
 
 /* ── FLOW DIAGRAM ──────────────────────────────────── */
 .diagram-wrap { padding: 26px; overflow-x: auto; }

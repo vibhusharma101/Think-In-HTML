@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
+<title>The Window — How Novus Rate-Limits Its AI Endpoints</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0d1424; --panel:#111a2e; --panel2:#0e1728; --raise:#16223a;
+    --ink:#eef2ff; --soft:#aeb9d8; --muted:#6b789e; --line:rgba(120,140,200,.16); --line2:rgba(120,140,200,.34);
+    --indigo:#6366f1; --indigo2:#818cf8; --cyan:#22d3ee; --allow:#34d399; --block:#f87171; --warn:#f59e0b;
+    --mono:'Cascadia Code','SF Mono','JetBrains Mono',Consolas,monospace;
+    --sans:'Inter','Segoe UI',system-ui,sans-serif;
+    --r:12px; --r2:18px; --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:
+      linear-gradient(180deg,var(--bg),var(--bg2)),
+      repeating-linear-gradient(90deg,rgba(120,140,200,.035) 0 1px,transparent 1px 64px),
+      repeating-linear-gradient(0deg,rgba(120,140,200,.035) 0 1px,transparent 1px 64px);
+    background-attachment:fixed;color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  ::selection{background:rgba(99,102,241,.35)}
+  code,.m{font-family:var(--mono)}
+
+  /* header bar */
+  .top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:rgba(10,14,26,.82);backdrop-filter:blur(12px)}
+  .top .b{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.9rem}
+  .top .b .sq{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--indigo),var(--cyan));display:inline-flex;align-items:center;justify-content:center;font-size:.8rem}
+  .top .p{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+  .top .status{margin-left:auto;font-family:var(--mono);font-size:.75rem;font-weight:700;letter-spacing:.06em;padding:6px 13px;border-radius:999px;border:1px solid var(--line2);transition:.25s}
+  .status.allow{color:var(--allow);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}
+  .status.throttled{color:var(--block);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.12)}
+  .status.open{color:var(--warn);border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.12)}
+  @media(max-width:620px){.top .p{display:none}}
+
+  /* hero */
+  .hero{padding:74px 22px 44px}
+  .hero .eye{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+  .hero h1{font-size:clamp(2.1rem,5.4vw,3.7rem);line-height:1.04;letter-spacing:-.03em;font-weight:800;max-width:18ch}
+  .hero h1 em{font-style:normal;color:var(--indigo2)}
+  .hero .lede{margin-top:20px;max-width:60ch;color:var(--soft);font-size:clamp(1rem,2vw,1.2rem)}
+  .facts{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap}
+  .fact{font-family:var(--mono);font-size:.76rem;color:var(--soft);border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 12px}
+  .fact b{color:var(--cyan)}
+
+  section{padding:44px 0}
+  h2{font-size:clamp(1.5rem,3.4vw,2.2rem);letter-spacing:-.02em;font-weight:800}
+  .sub{margin-top:12px;color:var(--soft);max-width:64ch}
+  .reveal{opacity:0;transform:translateY(28px);transition:.6s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ── DASHBOARD ── */
+  .dash{margin-top:8px;border:1px solid var(--line2);border-radius:var(--r2);background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+  .dash-head{display:flex;align-items:center;gap:9px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+  .dash-head .d{width:9px;height:9px;border-radius:50%}
+  .dash-head .t{margin-left:6px;font-family:var(--mono);font-size:.76rem;color:var(--soft)}
+  .dash-head .clock{margin-left:auto;font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:300px 1fr;gap:0}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+
+  /* left: gauge */
+  .gauge{padding:24px;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:14px}
+  @media(max-width:820px){.gauge{border-right:none;border-bottom:1px solid var(--line)}}
+  .ring{position:relative;width:190px;height:190px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .cnum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .cnum .big{font-family:var(--mono);font-size:2.9rem;font-weight:800;line-height:1}
+  .ring .cnum .of{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-top:4px}
+  .wtimer{width:100%;text-align:center}
+  .wbar{height:7px;border-radius:999px;background:var(--raise);overflow:hidden;margin-top:7px}
+  .wbar i{display:block;height:100%;background:linear-gradient(90deg,var(--indigo),var(--cyan));width:0%}
+  .wtimer .lab{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+
+  /* right: timeline + log */
+  .right{padding:20px 22px;display:flex;flex-direction:column;gap:18px;min-width:0}
+  .tl-head{display:flex;justify-content:space-between;align-items:baseline}
+  .tl-head h4,.log-head h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .tl-head .k{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+  .timeline{position:relative;height:150px;display:flex;align-items:flex-end;gap:8px;border-bottom:1px solid var(--line);padding-bottom:0}
+  .limitline{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(248,113,113,.55)}
+  .limitline span{position:absolute;right:0;top:-16px;font-family:var(--mono);font-size:.66rem;color:var(--block)}
+  .wcol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%}
+  .wcol .stack{display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;transition:.2s}
+  .wcol .allow{background:linear-gradient(180deg,var(--indigo2),var(--indigo))}
+  .wcol .block{background:repeating-linear-gradient(45deg,var(--block),var(--block) 4px,#c94f4f 4px,#c94f4f 8px)}
+  .wcol.cur .stack{outline:1.5px solid var(--cyan);outline-offset:1px}
+  .wcol .wl{text-align:center;font-family:var(--mono);font-size:.6rem;color:var(--muted)}
+
+  .log{height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.28);font-family:var(--mono);font-size:.74rem}
+  .log .row{display:flex;gap:10px;padding:5px 12px;border-bottom:1px solid rgba(120,140,200,.08);white-space:nowrap}
+  .log .row .tt{color:var(--muted)} .log .row .cc{color:var(--soft);margin-left:auto}
+  .log .row.ok .code{color:var(--allow)} .log .row.no .code{color:var(--block)} .log .row.fo .code{color:var(--warn)}
+  .log .empty{padding:14px;color:var(--muted)}
+
+  /* controls */
+  .ctrls{display:flex;flex-wrap:wrap;gap:11px;align-items:center;padding:16px 22px;border-top:1px solid var(--line);background:rgba(255,255,255,.015)}
+  .btn{font-family:inherit;font-weight:700;font-size:.85rem;border:none;border-radius:10px;padding:11px 17px;cursor:pointer;transition:.2s var(--ease);display:inline-flex;align-items:center;gap:8px}
+  .btn.primary{background:linear-gradient(135deg,var(--indigo),var(--indigo2));color:#fff;box-shadow:0 8px 22px rgba(99,102,241,.4)}
+  .btn.primary:hover{transform:translateY(-2px)}
+  .btn.g{background:var(--raise);border:1px solid var(--line2);color:var(--soft)}
+  .btn.g:hover{background:#1b2942}
+  .btn.g.on{border-color:var(--cyan);color:var(--cyan)}
+  .rate{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+  .rate input[type=range]{accent-color:var(--indigo)}
+  .tog{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--soft);cursor:pointer;user-select:none;margin-left:auto}
+  .sw{width:38px;height:22px;border-radius:999px;background:var(--raise);border:1px solid var(--line2);position:relative;transition:.2s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.2s}
+  .tog.on .sw{background:rgba(245,158,11,.3);border-color:var(--warn)}
+  .tog.on .sw::after{left:19px;background:var(--warn)}
+  .kpis{display:flex;gap:18px;font-family:var(--mono);font-size:.74rem;color:var(--muted);padding:0 22px 16px}
+  .kpis b{color:var(--ink)} .kpis .a b{color:var(--allow)} .kpis .b b{color:var(--block)}
+
+  /* explainer cards */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+  @media(max-width:700px){.two{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:var(--r2);padding:24px}
+  .card .ic{font-size:1.5rem}
+  .card h3{margin:10px 0 8px;font-size:1.1rem}
+  .card p{color:var(--soft);font-size:.92rem}
+  .card .tag{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:.7rem;color:var(--cyan);border:1px solid var(--line2);border-radius:7px;padding:4px 9px}
+
+  .code{margin-top:24px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#070c17}
+  .code .bar{display:flex;align-items:center;gap:7px;padding:11px 15px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+  .code .bar .f{width:11px;height:11px;border-radius:50%}
+  .code .bar .fn{margin-left:auto;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+  .code pre{margin:0;padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.7;color:#cdd7f5}
+  .code .k{color:#818cf8}.code .s{color:#5eead4}.code .c{color:#5a6b93;font-style:italic}.code .f2{color:#22d3ee}.code .n{color:#fbbf24}
+
+  .aha{margin-top:30px;border-radius:var(--r2);padding:2px;background:linear-gradient(135deg,var(--indigo),var(--cyan))}
+  .aha .in{border-radius:calc(var(--r2) - 2px);background:#0a1120;padding:30px}
+  .aha .l{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .aha .big{font-size:clamp(1.2rem,2.7vw,1.55rem);font-weight:700;line-height:1.4}
+  .aha .big b{color:var(--cyan)}
+
+  .recap{list-style:none;margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.recap{grid-template-columns:1fr}}
+  .recap li{display:flex;gap:12px;border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:15px 17px;font-size:.9rem;color:var(--soft)}
+  .recap .n{flex-shrink:0;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#08101f;font-weight:800;font-size:.78rem;display:flex;align-items:center;justify-content:center}
+  footer{padding:52px 22px 64px;text-align:center;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);margin-top:34px}
+  footer b{background:linear-gradient(135deg,var(--indigo2),var(--cyan));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="b"><span class="sq">⏱</span> Novus · rate limiter</div>
+  <span class="p">src/lib/rate-limit.ts</span>
+  <span class="status allow" id="statusPill">● ALLOW</span>
+</div>
+
+<header class="hero wrap">
+  <div class="eye">Interactive systems walkthrough</div>
+  <h1>Thirty requests a minute. Then <em>the window</em> says no.</h1>
+  <p class="lede">Every paid AI call on Novus first passes one gate: a per-user counter that allows <b style="color:var(--ink)">30 requests every 60 seconds</b>, resets on the clock, and — surprisingly — <b style="color:var(--ink)">lets you through when it breaks</b>. Below is a live model of that exact gate. Drive it.</p>
+  <div class="facts">
+    <span class="fact"><b>limit</b> = 30</span>
+    <span class="fact"><b>window</b> = 60s</span>
+    <span class="fact"><b>store</b> = atomic Postgres counter</span>
+    <span class="fact"><b>on error</b> = fail open</span>
+  </div>
+</header>
+
+<section class="wrap reveal">
+  <h2>The gate, live</h2>
+  <p class="sub">Fire requests and watch the current window fill. At 30 it flips to <span style="color:var(--block)">429</span>. When the 60-second window rolls over, the count resets to zero and you're clear again. The clock runs fast so you can watch it — speed is yours to set.</p>
+
+  <div class="dash">
+    <div class="dash-head">
+      <span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span>
+      <span class="t">check_ai_rate_limit(user, 30, 60)</span>
+      <span class="clock" id="clock">t = 0.0s · window #0</span>
+    </div>
+
+    <div class="grid">
+      <div class="gauge">
+        <div class="ring">
+          <svg width="190" height="190" viewBox="0 0 190 190">
+            <circle cx="95" cy="95" r="82" fill="none" stroke="#16223a" stroke-width="14"/>
+            <circle id="ringArc" cx="95" cy="95" r="82" fill="none" stroke="url(#gr)" stroke-width="14" stroke-linecap="round" stroke-dasharray="515" stroke-dashoffset="515"/>
+            <defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+          </svg>
+          <div class="cnum"><span class="big" id="countBig">0</span><span class="of">of 30 used</span></div>
+        </div>
+        <div class="wtimer">
+          <div class="lab" id="wlab">60.0s left in window</div>
+          <div class="wbar"><i id="wfill"></i></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div>
+          <div class="tl-head"><h4>Requests per 60s window</h4><span class="k" id="curk">current: #0</span></div>
+          <div class="timeline" id="timeline"><div class="limitline" id="limitline"><span>limit 30</span></div></div>
+        </div>
+        <div>
+          <div class="log-head"><h4>Request log</h4></div>
+          <div class="log" id="log"><div class="empty">No requests yet — hit “Send request”.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrls">
+      <button class="btn primary" id="send">▷ Send request</button>
+      <button class="btn g" id="auto">⟳ Auto-fire</button>
+      <div class="rate">rate <input type="range" id="rate" min="1" max="20" value="6"> <span id="rateV">6/s</span></div>
+      <button class="btn g" id="speed">clock ×8</button>
+      <button class="btn g" id="reset">↺ Reset</button>
+      <div class="tog" id="failopen"><span>Simulate infra down</span><span class="sw"></span></div>
+    </div>
+    <div class="kpis">
+      <span class="a">allowed <b id="kAllow">0</b></span>
+      <span class="b">blocked <b id="kBlock">0</b></span>
+      <span>windows elapsed <b id="kWin">0</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap reveal">
+  <h2>Two design decisions worth understanding</h2>
+  <div class="two">
+    <div class="card">
+      <div class="ic">🪟</div>
+      <h3>Fixed-window counting</h3>
+      <p>Time is chopped into fixed 60-second windows. Each request bumps a counter for the current window; cross 30 and you're blocked until the clock ticks into the next window, where the counter starts fresh at zero. Simple, cheap, and atomic in Postgres.</p>
+      <span class="tag">watch the counter reset on rollover</span>
+    </div>
+    <div class="card">
+      <div class="ic">🚪</div>
+      <h3>Fail open, on purpose</h3>
+      <p>If the counter’s database call errors — say the migration hasn’t run yet — the limiter returns <code>true</code> and lets the request through. It’s best-effort hardening that must never take the app down. Errors aren’t attacker-controllable, so fail-open isn’t a bypass. Flip “infra down” to see it.</p>
+      <span class="tag">availability &gt; strictness</span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap reveal">
+  <h2>The whole limiter is this small</h2>
+  <div class="code">
+    <div class="bar"><span class="f" style="background:#ff5f57"></span><span class="f" style="background:#febc2e"></span><span class="f" style="background:#28c840"></span><span class="fn">src/lib/rate-limit.ts</span></div>
+    <pre><span class="k">export async function</span> <span class="f2">checkRateLimit</span>(
+  userId: <span class="k">string</span>, limit = <span class="n">30</span>, windowSeconds = <span class="n">60</span>,
+): <span class="k">Promise</span>&lt;<span class="k">boolean</span>&gt; {
+  <span class="k">try</span> {
+    <span class="k">const</span> { data, error } = <span class="k">await</span> supabaseAdmin.<span class="f2">rpc</span>(<span class="s">'check_ai_rate_limit'</span>, {
+      p_user: userId, p_limit: limit, p_window_seconds: windowSeconds,
+    })
+    <span class="k">if</span> (error) <span class="k">return</span> <span class="n">true</span>   <span class="c">// ← fail OPEN: infra error must not take the app down</span>
+    <span class="k">return</span> data === <span class="n">true</span>
+  } <span class="k">catch</span> {
+    <span class="k">return</span> <span class="n">true</span>          <span class="c">// ← same story: allow rather than crash</span>
+  }
+}</pre>
+  </div>
+
+  <div class="aha">
+    <div class="in">
+      <div class="l">The insight</div>
+      <div class="big">A fixed window is the <b>simplest</b> limiter that still holds across serverless instances — one atomic counter, no memory. Its known cost is the <b>window-edge burst</b>: 30 near the end of one window plus 30 at the start of the next means ~60 land in seconds. Novus accepts that, and chooses to <b>fail open</b>, because the limiter is a guardrail on cost — not a security boundary.</div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap reveal">
+  <h2>Recap</h2>
+  <ul class="recap">
+    <li><span class="n">1</span><span>Every paid AI endpoint calls <b style="color:var(--ink)">checkRateLimit</b> first; over the limit returns HTTP <b style="color:var(--block)">429</b>.</span></li>
+    <li><span class="n">2</span><span>It’s a <b style="color:var(--ink)">fixed-window counter</b>: 30 per 60s, reset on the clock, stored atomically in Postgres so it holds across instances.</span></li>
+    <li><span class="n">3</span><span>On any infra error it <b style="color:var(--ink)">fails open</b> — availability beats strictness for a best-effort cost guard.</span></li>
+    <li><span class="n">4</span><span>The trade-off is the <b style="color:var(--ink)">window-edge burst</b>; fine here because this gate protects spend, not security.</span></li>
+  </ul>
+</section>
+
+<footer>Made on the fly by <b>Think-In-HTML</b> · a bespoke explainer for <span class="m">rate-limit.ts</span> · Novus-Hackathon</footer>
+
+<script>
+(function(){
+  "use strict";
+  var rm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var $ = function(id){return document.getElementById(id);};
+
+  // reveal
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.1});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+
+  // ── model of the real limiter ──
+  var LIMIT=30, WINDOW=60;            // real constants from rate-limit.ts
+  var speeds=[4,8,16,1], si=1;        // clock multipliers (start ×8)
+  var simT=0, lastReal=performance.now();
+  var curWin=0, count=0;
+  var kAllow=0, kBlock=0;
+  var failOpen=false;
+  var hist={};                        // windowIndex -> {allow, block}
+  var logRows=[];
+
+  var RING=2*Math.PI*82;              // circumference for r=82
+  $('ringArc').setAttribute('stroke-dasharray', RING.toFixed(1));
+
+  function pill(state){
+    var p=$('statusPill');
+    if(state==='open'){p.className='status open';p.textContent='◐ FAIL-OPEN';}
+    else if(state==='throttled'){p.className='status throttled';p.textContent='✕ 429 THROTTLED';}
+    else {p.className='status allow';p.textContent='● ALLOW';}
+  }
+
+  function bump(win){ if(!hist[win]) hist[win]={allow:0,block:0}; return hist[win]; }
+
+  function request(){
+    var allowed, kind;
+    if(failOpen){ allowed=true; kind='fo'; }               // limiter errored → return true
+    else if(count<LIMIT){ allowed=true; count++; kind='ok'; }
+    else { allowed=false; kind='no'; }
+    var h=bump(curWin); if(allowed) h.allow++; else h.block++;
+    if(allowed) kAllow++; else kBlock++;
+
+    logRows.unshift({t:simT, win:curWin, code: failOpen?'200 open':(allowed?'200':'429'), kind:kind, c:count});
+    if(logRows.length>60) logRows.pop();
+    pill(failOpen?'open':(allowed?'allow':'throttled'));
+    renderLog(); renderGauge(); renderTimeline();
+  }
+
+  function renderGauge(){
+    $('countBig').textContent = failOpen ? '∞' : count;
+    var frac = failOpen ? 1 : count/LIMIT;
+    $('ringArc').setAttribute('stroke-dashoffset', (RING*(1-frac)).toFixed(1));
+    $('ringArc').setAttribute('stroke', failOpen ? '#f59e0b' : 'url(#gr)');
+  }
+
+  function renderTimeline(){
+    var tl=$('timeline');
+    // keep the limit line, rebuild columns
+    var maxVis=LIMIT*1.7;
+    tl.querySelectorAll('.wcol').forEach(function(n){n.remove();});
+    var from=Math.max(0,curWin-7);
+    for(var w=from; w<=curWin; w++){
+      var h=hist[w]||{allow:0,block:0};
+      var col=document.createElement('div'); col.className='wcol'+(w===curWin?' cur':'');
+      var stack=document.createElement('div'); stack.className='stack';
+      var a=document.createElement('div'); a.className='allow'; a.style.height=(Math.min(h.allow,LIMIT)/maxVis*130)+'px';
+      var b=document.createElement('div'); b.className='block'; b.style.height=(h.block/maxVis*130)+'px';
+      stack.appendChild(a); if(h.block>0) stack.appendChild(b);
+      var wl=document.createElement('div'); wl.className='wl'; wl.textContent='#'+w;
+      col.appendChild(stack); col.appendChild(wl); tl.appendChild(col);
+    }
+    // position limit line at LIMIT/maxVis of the 130px plot, measured from bottom (label area ~14px)
+    var y=130-(LIMIT/maxVis*130);
+    $('limitline').style.top=y+'px';
+    $('curk').textContent='current: #'+curWin;
+  }
+
+  function renderLog(){
+    var log=$('log');
+    if(logRows.length===0){log.innerHTML='<div class="empty">No requests yet — hit “Send request”.</div>';return;}
+    var html='';
+    for(var i=0;i<logRows.length;i++){var r=logRows[i];
+      html+='<div class="row '+r.kind+'"><span class="tt">t='+r.t.toFixed(1)+'s</span>'+
+            '<span>win #'+r.win+'</span>'+
+            '<span class="code">'+r.code+'</span>'+
+            '<span class="cc">'+(r.kind==='fo'?'(fail-open)':r.c+'/'+LIMIT)+'</span></div>';
+    }
+    log.innerHTML=html;
+  }
+
+  // clock loop
+  function tick(now){
+    var dReal=(now-lastReal)/1000; lastReal=now;
+    simT += dReal*speeds[si];
+    var w=Math.floor(simT/WINDOW);
+    if(w!==curWin){ curWin=w; count=0; renderGauge(); renderTimeline(); if(!failOpen) pill('allow'); }
+    var rem=WINDOW-(simT%WINDOW);
+    $('wlab').textContent=rem.toFixed(1)+'s left in window';
+    $('wfill').style.width=((simT%WINDOW)/WINDOW*100)+'%';
+    $('clock').textContent='t = '+simT.toFixed(1)+'s · window #'+curWin;
+    $('kAllow').textContent=kAllow; $('kBlock').textContent=kBlock; $('kWin').textContent=curWin;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // controls
+  $('send').addEventListener('click',request);
+  var autoTimer=null;
+  function rate(){return +$('rate').value;}
+  $('rate').addEventListener('input',function(){ $('rateV').textContent=rate()+'/s';
+    if(autoTimer){clearInterval(autoTimer);autoTimer=setInterval(request,1000/rate());} });
+  $('auto').addEventListener('click',function(){
+    if(autoTimer){clearInterval(autoTimer);autoTimer=null;this.classList.remove('on');this.textContent='⟳ Auto-fire';}
+    else{autoTimer=setInterval(request,1000/rate());this.classList.add('on');this.textContent='⏸ Stop auto';}
+  });
+  $('speed').addEventListener('click',function(){ si=(si+1)%speeds.length; this.textContent='clock ×'+speeds[si]; });
+  $('failopen').addEventListener('click',function(){ failOpen=!failOpen; this.classList.toggle('on',failOpen);
+    pill(failOpen?'open':(count>=LIMIT?'throttled':'allow')); renderGauge(); });
+  $('reset').addEventListener('click',function(){
+    simT=0;curWin=0;count=0;kAllow=0;kBlock=0;hist={};logRows=[];lastReal=performance.now();
+    if(autoTimer){clearInterval(autoTimer);autoTimer=null;$('auto').classList.remove('on');$('auto').textContent='⟳ Auto-fire';}
+    pill('allow');renderGauge();renderTimeline();renderLog();
+  });
+
+  renderGauge(); renderTimeline();
+})();
+</script>
+</body>
+</html>
