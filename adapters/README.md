@@ -12,13 +12,16 @@ This folder contains **reference copies** and installation guides for each suppo
 
 ## Automatic installation
 
-The recommended way (requires Node.js ≥ 18) auto-detects your tools and writes the adapter:
+No npm package — clone the repo (requires Node.js ≥ 18) and let the CLI auto-detect your
+tools and write the adapter:
 
 ```bash
-npx think-in-html init
+git clone https://github.com/vibhusharma101/Think-In-HTML.git
+node Think-In-HTML/bin/cli.mjs init
 ```
 
-No Node? The curl one-liner copies the engine + adapter into your project instead:
+Or the curl one-liner, which does the same thing without a manual clone step — copies the
+engine + adapter into your project:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vibhusharma101/Think-In-HTML/main/install.sh | bash
@@ -30,12 +33,9 @@ To support a new AI coding tool:
 
 1. Create a folder under `adapters/` with the tool name
 2. Write an adapter that tells the tool to:
-   - Run `npx think-in-html instructions <mode>` and follow it (it prints the analysis guide + schema)
-   - Produce JSON conforming to that schema and write it to `analysis.json`
-   - Run `npx think-in-html build analysis.json -o output.html`
-3. Add detection for the tool to the `init` command in `bin/cli.mjs`
+   - Read `core/instructions/FREEFORM.md` and `core/instructions/mode-<mode>.md` and follow them
+   - Write a complete self-contained `output.html`, then run `node core/build/check-html.mjs output.html` and fix any reported error
+3. Add detection for the tool to the `cmdInit` function in `bin/cli.mjs`
 4. Open a PR
-
-The adapter is always thin — it only tells the tool *which CLI commands to run*. All logic lives in `core/`.
 
 The adapter is always thin — it only tells the tool *where to find the instructions*. All logic lives in `core/`.

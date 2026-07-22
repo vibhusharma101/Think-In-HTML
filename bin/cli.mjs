@@ -9,7 +9,7 @@
 //
 // Zero npm dependencies — Node stdlib only.
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync, cpSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { inlineToFile } from '../core/build/inline.mjs';
@@ -18,6 +18,9 @@ import { checkSelfContained } from '../core/build/check-html.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PKG_ROOT = resolve(__dirname, '..');
 const CORE = resolve(PKG_ROOT, 'core');
+const CLAUDE_ADAPTER_SRC = resolve(PKG_ROOT, '.claude', 'commands', 'think-in-html.md');
+const CURSOR_ADAPTER_SRC = resolve(PKG_ROOT, '.cursor', 'rules', 'think-in-html.mdc');
+const CODEX_ADAPTER_SRC = resolve(PKG_ROOT, 'adapters', 'codex', 'AGENTS.md');
 
 function version() {
   try {
@@ -26,6 +29,9 @@ function version() {
 }
 
 const HELP = `Think-In-HTML — turn code, thinking, or text into one bespoke interactive HTML lesson
+
+No npm package — clone the repo and run this file directly:
+  node bin/cli.mjs <command>
 
 Usage:
   think-in-html instructions [code|thinking|text] [--blocks]  Print generation instructions
@@ -115,68 +121,18 @@ function cmdCheck(args) {
 }
 
 // ── init ──
-const CLAUDE_ADAPTER = `# /think-in-html
+// Adapter content is read from the real per-tool files (dogfooded inside this
+// repo, where `core/` sits at the repo root) and reference-rewritten to
+// `think-in-html/core/` — where copyCore() below places the engine inside an
+// external project. Mirrors install.sh's `sed 's|core/|think-in-html/core/|g'`
+// so the CLI and the curl installer never drift apart again.
+function rewriteCorePaths(content) {
+  return content.replace(/core\//g, 'think-in-html/core/');
+}
 
-Generate a bespoke, interactive HTML explainer from code, an AI thinking transcript, or
-text — a different design and a different working interactive model every time. The
-output is one self-contained \`.html\` file.
-
-## Arguments
-$ARGUMENTS — target file/folder to explain. Optional \`--mode code|thinking|text\` (default
-code). Optional \`--blocks\` to use the legacy templated engine instead.
-
-## Default flow — Freeform (author the whole page)
-1. Run \`npx think-in-html instructions <mode>\` and follow \`FREEFORM.md\` exactly: read the
-   target's real logic, pick the one mechanic to make tangible, choose a bespoke design
-   from the domain, and write a complete self-contained \`output.html\` (inline CSS/JS, the
-   CSP meta tag, no external resources).
-2. Verify: \`npx think-in-html check output.html\`. Fix any reported error and re-check.
-3. Tell the user where the file is and what the interactive centerpiece lets them do.
-
-## Legacy flow — Blocks (\`--blocks\`)
-1. Run \`npx think-in-html instructions <mode> --blocks\` and follow it exactly.
-2. Compose an ordered list of teaching blocks; write valid JSON to \`analysis.json\`
-   (schemaVersion 2).
-3. Run \`npx think-in-html build analysis.json -o output.html\`.
-4. Tell the user where the output is, and that they can switch skins in the top-right.
-`;
-
-const CURSOR_ADAPTER = `---
-description: Generate a bespoke interactive HTML explainer from code, thinking, or text — a different design and interactive model every time. Use when asked to explain code visually or create an interactive walkthrough.
-alwaysApply: false
----
-
-# Think-In-HTML
-
-Default — Freeform (author the whole page):
-1. Run \`npx think-in-html instructions code\` (or \`thinking\` / \`text\`) and follow
-   \`FREEFORM.md\`: real logic, one tangible mechanic, a bespoke design, one self-contained
-   \`output.html\`.
-2. Verify with \`npx think-in-html check output.html\`; fix and re-check on error.
-3. Tell the user where the output is.
-
-Legacy — Blocks (\`--blocks\`, only if asked for the templated engine):
-1. Run \`npx think-in-html instructions code --blocks\` and follow it.
-2. Compose teaching blocks; write valid JSON to \`analysis.json\`.
-3. Run \`npx think-in-html build analysis.json -o output.html\`.
-`;
-
-const CODEX_ADAPTER = `
-### Think-In-HTML
-
-Default — Freeform (author the whole page, a different design + interactive model
-every time):
-1. Run \`npx think-in-html instructions code\` (or \`thinking\` / \`text\`) and follow
-   \`FREEFORM.md\`.
-2. Write one self-contained \`output.html\` with the real subject's logic driving an
-   interactive centerpiece.
-3. Verify with \`npx think-in-html check output.html\`; fix and re-check on error.
-
-Legacy — Blocks (\`--blocks\`, only if asked for the templated engine):
-1. Run \`npx think-in-html instructions code --blocks\` and follow it.
-2. Compose teaching blocks and write valid JSON to \`analysis.json\`.
-3. Run \`npx think-in-html build analysis.json -o output.html\`.
-`;
+function copyCore(cwd) {
+  cpSync(CORE, join(cwd, 'think-in-html', 'core'), { recursive: true });
+}
 
 function writeFileSafe(path, content) {
   mkdirSync(dirname(path), { recursive: true });
@@ -188,29 +144,44 @@ function cmdInit() {
   let installed = false;
   console.log(`Wiring Think-In-HTML into: ${cwd}\n`);
 
+  copyCore(cwd);
+
   if (existsSync(join(cwd, '.claude'))) {
-    writeFileSafe(join(cwd, '.claude', 'commands', 'think-in-html.md'), CLAUDE_ADAPTER);
+    writeFileSafe(
+      join(cwd, '.claude', 'commands', 'think-in-html.md'),
+      rewriteCorePaths(readFileSync(CLAUDE_ADAPTER_SRC, 'utf-8')),
+    );
     console.log('  ✓ Claude Code: .claude/commands/think-in-html.md');
     installed = true;
   }
   if (existsSync(join(cwd, '.cursor'))) {
-    writeFileSafe(join(cwd, '.cursor', 'rules', 'think-in-html.mdc'), CURSOR_ADAPTER);
+    writeFileSafe(
+      join(cwd, '.cursor', 'rules', 'think-in-html.mdc'),
+      rewriteCorePaths(readFileSync(CURSOR_ADAPTER_SRC, 'utf-8')),
+    );
     console.log('  ✓ Cursor: .cursor/rules/think-in-html.mdc');
     installed = true;
   }
   if (existsSync(join(cwd, 'AGENTS.md'))) {
-    appendFileSync(join(cwd, 'AGENTS.md'), CODEX_ADAPTER, 'utf-8');
+    appendFileSync(
+      join(cwd, 'AGENTS.md'),
+      '\n' + rewriteCorePaths(readFileSync(CODEX_ADAPTER_SRC, 'utf-8')),
+      'utf-8',
+    );
     console.log('  ✓ Codex: appended to AGENTS.md');
     installed = true;
   }
   if (!installed) {
-    writeFileSafe(join(cwd, '.claude', 'commands', 'think-in-html.md'), CLAUDE_ADAPTER);
+    writeFileSafe(
+      join(cwd, '.claude', 'commands', 'think-in-html.md'),
+      rewriteCorePaths(readFileSync(CLAUDE_ADAPTER_SRC, 'utf-8')),
+    );
     console.log('  ✓ Claude Code (default): .claude/commands/think-in-html.md');
     console.log('  (No tool detected — installed the Claude Code adapter by default)');
   }
 
   console.log('\nDone! Ask your AI tool to "use think-in-html to explain <file>".');
-  console.log('The adapter runs `npx think-in-html` under the hood — no files copied into your repo.');
+  console.log('Copied the engine into think-in-html/core/ — the adapter calls it directly via node, no npm package needed.');
 }
 
 // ── router ──

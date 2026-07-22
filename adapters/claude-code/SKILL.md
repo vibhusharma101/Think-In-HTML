@@ -8,15 +8,22 @@ Claude Code loads skills from `.claude/commands/` in your project root. When a u
 
 ## Installation
 
-Recommended — wire the adapter automatically:
+No npm package — clone the repo and let the CLI wire the adapter automatically:
 
 ```bash
-npx think-in-html init
+git clone https://github.com/vibhusharma101/Think-In-HTML.git
+node Think-In-HTML/bin/cli.mjs init
 ```
 
-This writes `.claude/commands/think-in-html.md` pointing at the `npx think-in-html` CLI
-(`instructions` to read the analysis guide, `build` to produce the HTML). Nothing is copied
-into your repo.
+Or the curl one-liner (no manual clone step):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vibhusharma101/Think-In-HTML/main/install.sh | bash
+```
+
+Either copies the engine into `think-in-html/core/` in your project and writes
+`.claude/commands/think-in-html.md` pointing at it directly via `node` — nothing to install
+globally.
 
 ## Usage
 
