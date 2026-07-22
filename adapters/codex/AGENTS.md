@@ -8,13 +8,22 @@ Codex reads `AGENTS.md` in your project root. The Think-In-HTML instructions tel
 
 ## Installation
 
-Recommended — append the adapter automatically (run in a project that has an `AGENTS.md`):
+Recommended — clone the repo and let the CLI wire the adapter (no npm package needed):
 
 ```bash
-npx think-in-html init
+git clone https://github.com/vibhusharma101/Think-In-HTML.git
+node Think-In-HTML/bin/cli.mjs init
 ```
 
-This appends the section below. To do it by hand, add this to your `AGENTS.md`:
+Or the curl one-liner (no manual clone step):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vibhusharma101/Think-In-HTML/main/install.sh | bash
+```
+
+Either copies the engine into `think-in-html/core/` in your project and appends the section
+below to `AGENTS.md`. To do it by hand instead, add this (adjusting the `core/` paths to
+wherever you placed the engine):
 
 ---
 
@@ -22,10 +31,12 @@ This appends the section below. To do it by hand, add this to your `AGENTS.md`:
 
 When asked to generate an interactive HTML lesson:
 
-1. Run `npx think-in-html instructions code` (or `thinking` / `text`) and follow it — it prints
-   the analysis guide and the schema.
-2. Think like a teacher and compose teaching blocks; write valid JSON to `analysis.json`.
-3. Run `npx think-in-html build analysis.json -o output.html`.
+1. Read `core/instructions/ANALYZE.md` and `core/instructions/mode-code.md` (or
+   `mode-thinking.md` / `mode-text.md`) and follow them — the analysis guide and
+   input-type guidance.
+2. Think like a teacher and compose teaching blocks; write valid JSON to `analysis.json`
+   conforming to `core/schema/analysis.schema.json`.
+3. Run `node core/build/inline.mjs analysis.json -o output.html`.
 
 Rules:
 - Teacher voice — explain like the reader has never seen the code before

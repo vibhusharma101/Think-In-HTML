@@ -46,42 +46,42 @@ The output is **one `.html` file**. No server. No build step. Drag it into a bro
 
 ## Install
 
-### With npm / npx (recommended)
+Free, and hosted only on GitHub — no npm package to install.
 
-No install needed — run it on demand with `npx` (requires [Node.js](https://nodejs.org) ≥ 18):
+### Clone + wire the adapter (recommended)
 
-```bash
-# Wire the AI adapter into your current project (auto-detects Claude Code, Cursor, Codex)
-npx think-in-html init
-```
-
-Or install it globally to use the `think-in-html` command anywhere:
+Requires [Node.js](https://nodejs.org) ≥ 18:
 
 ```bash
-npm install -g think-in-html
+git clone https://github.com/vibhusharma101/Think-In-HTML.git
+node Think-In-HTML/bin/cli.mjs init
 ```
 
-That's the whole setup. The package contains the engine; your AI tool calls it via
-`npx think-in-html` under the hood — nothing is copied into your repo.
+`init` auto-detects your AI tool (Claude Code, Cursor, Codex), copies the engine into
+`think-in-html/core/` in your project, and wires up the adapter. Nothing else to configure.
 
-### CLI commands
-
-```bash
-think-in-html init                                    # wire the adapter into this project
-think-in-html instructions code                       # print freeform generation guidance (code|thinking|text)
-think-in-html instructions code --blocks               # print the legacy schema/blocks guidance instead
-think-in-html check output.html                        # verify a generated file is self-contained
-think-in-html build analysis.json -o output.html       # build HTML from JSON (--blocks mode only)
-think-in-html --help
-```
-
-### Without npm (curl one-liner)
-
-No Node? This copies the engine + adapter into your project:
+### One-liner (no manual clone step)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vibhusharma101/Think-In-HTML/main/install.sh | bash
 ```
+
+Does the same thing as `init` above — clones the repo to a temp dir, copies the engine into
+`think-in-html/core/` in your current project, and wires up whichever AI tool it detects.
+
+### CLI commands (run from inside the clone)
+
+```bash
+node bin/cli.mjs init                                    # wire the adapter into this project
+node bin/cli.mjs instructions code                       # print freeform generation guidance (code|thinking|text)
+node bin/cli.mjs instructions code --blocks               # print the legacy schema/blocks guidance instead
+node bin/cli.mjs check output.html                        # verify a generated file is self-contained
+node bin/cli.mjs build analysis.json -o output.html       # build HTML from JSON (--blocks mode only)
+node bin/cli.mjs --help
+```
+
+Want the shorter `think-in-html <command>` form? Add a shell alias:
+`alias think-in-html="node $(pwd)/Think-In-HTML/bin/cli.mjs"`.
 
 ## Usage
 
@@ -195,7 +195,8 @@ The [schema reference](docs/schema-reference.md) documents the `analysis.json` c
 
 ## Maintainers
 
-Publishing a new version to npm? See [PUBLISHING.md](PUBLISHING.md).
+npm publishing is paused for now — the repo itself is the distribution channel (see
+[Install](#install) above). [PUBLISHING.md](PUBLISHING.md) is kept for when that resumes.
 
 ## License
 

@@ -11,16 +11,16 @@ to touch more than one:
 
 ## 1. Add a tool adapter
 
-An adapter only tells a host tool *which CLI commands to run*. All logic lives in
+An adapter only tells a host tool *where to find the instructions*. All logic lives in
 `core/`, so adapters are declarative and thin. See
 [`adapters/README.md`](../adapters/README.md) for the full walkthrough. In short:
 
 1. Create `adapters/<tool>/` with a reference copy of the adapter.
 2. The adapter instructs the tool to:
-   - run `npx think-in-html instructions <mode>` and follow it,
-   - write JSON conforming to the schema to `analysis.json`,
-   - run `npx think-in-html build analysis.json -o output.html`.
-3. Add detection for the tool to the `init` command in
+   - read `core/instructions/FREEFORM.md` and `core/instructions/mode-<mode>.md` and follow them,
+   - write a complete self-contained `output.html`,
+   - run `node core/build/check-html.mjs output.html` and fix any reported error.
+3. Add detection for the tool to the `cmdInit` function in
    [`bin/cli.mjs`](../bin/cli.mjs).
 4. Open a PR.
 
