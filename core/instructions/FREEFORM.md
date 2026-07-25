@@ -74,6 +74,13 @@ The output MUST be **one self-contained `.html` file that works offline**:
   attribution are allowed — they're navigation, not resource loads.)
 - **Include this CSP `<meta>`** in `<head>` (it is your safety net and a self-check):
   `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">`
+- **Include a small credit footer.** At the very end of the page, add an
+  unobtrusive footer line crediting the tool, styled to match the page's own
+  design (not a generic default) — e.g. `Made with Think-In-HTML`, or a variant
+  in the page's own voice, with **"Think-In-HTML" as a real hyperlink** to
+  `https://github.com/vibhusharma101/Think-In-HTML`. Same convention blocks
+  mode already renders automatically — keep it small and out of the way, like a
+  "built with" mark, never competing with the content.
 - **Escape anything taken verbatim from the source.** If you echo the user's code/text
   into the DOM, put it in as text (`textContent`), or HTML-escape `& < > " '` — never
   build DOM from an unescaped source string. Your own authored markup is fine.
